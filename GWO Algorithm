@@ -1,0 +1,73 @@
+import pandas as pd
+import numpy as np
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score
+from sklearn.datasets import fetch_20newsgroups
+
+# Sample email-like text dataset
+messages = [
+    "Win a free prize now",
+    "Claim your lottery reward",
+    "Get free money immediately",
+    "Meeting scheduled for tomorrow",
+    "Please send the project report",
+    "Let's discuss the assignment",
+    "Congratulations you won a gift",
+    "Click here to claim your cash",
+    "Team meeting at 10 AM",
+    "Please check your college email"
+]
+
+labels = [1, 1, 1, 0, 0, 0, 1, 1, 0, 0]
+# 1 = Spam, 0 = Genuine
+
+vectorizer = TfidfVectorizer()
+X = vectorizer.fit_transform(messages).toarray()
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, labels, test_size=0.3, random_state=42
+)
+
+# Grey Wolf Optimization for feature selection
+wolves = np.random.randint(0, 2, (5, X.shape[1]))
+
+def fitness(wolf):
+    selected = np.where(wolf == 1)[0]
+    if len(selected) == 0:
+        return 0
+
+    model = LogisticRegression()
+    model.fit(X_train[:, selected], y_train)
+    return model.score(X_test[:, selected], y_test)
+
+# Simple GWO iterations
+for iteration in range(10):
+    scores = [fitness(w) for w in wolves]
+    best = wolves[np.argmax(scores)]
+
+    for i in range(len(wolves)):
+        wolves[i] = np.where(
+            np.random.rand(X.shape[1]) < 0.5,
+            best,
+            wolves[i]
+        )
+
+# Train final model
+selected = np.where(best == 1)[0]
+model = LogisticRegression()
+model.fit(X_train[:, selected], y_train)
+
+predictions = model.predict(X_test[:, selected])
+print("Accuracy:", accuracy_score(y_test, predictions))
+
+# Test a new message
+new_email = ["Congratulations! You won free money"]
+new_data = vectorizer.transform(new_email).toarray()
+result = model.predict(new_data[:, selected])
+
+if result[0] == 1:
+    print("Spam Email")
+else:
+    print("Genuine Email")
