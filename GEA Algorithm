@@ -1,0 +1,39 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Customer data
+X = np.array([
+    [1, 2], [2, 3], [2, 1],
+    [5, 6], [6, 5], [5, 5],
+    [9, 8], [8, 9], [9, 9]
+])
+
+# Initial cluster centers
+centers = np.array([
+    [1, 2], [5, 6], [9, 8]
+])
+
+# GEA iterations
+for i in range(10):
+    labels = np.argmin(
+        np.linalg.norm(X[:, None] - centers, axis=2),
+        axis=1
+    )
+
+    for j in range(3):
+        centers[j] = X[labels == j].mean(axis=0)
+
+# Display output
+print("GEA Clustering Completed")
+print("Number of Clusters:", 3)
+
+# Simple graph
+plt.scatter(X[:, 0], X[:, 1], c=labels)
+plt.scatter(centers[:, 0], centers[:, 1],
+            color='red', marker='X', s=150)
+
+plt.title("Customer Data Clustering using GEA")
+plt.xlabel("Spending")
+plt.ylabel("Shopping Frequency")
+plt.grid()
+plt.show()
