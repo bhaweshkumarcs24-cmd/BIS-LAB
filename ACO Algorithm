@@ -1,0 +1,154 @@
+import random
+import matplotlib.pyplot as plt
+import numpy as np
+
+# Job processing times
+jobs = {
+    'J1': 8,
+    'J2': 3,
+    'J3': 6,
+    'J4': 2,
+    'J5': 5
+}
+
+job_list = list(jobs.keys())
+n = len(job_list)
+
+# ACO parameters
+num_ants = 10
+iterations = 50
+alpha = 1
+beta = 2
+evaporation = 0.5
+Q = 100
+
+# Initialize pheromone matrix
+pheromone = np.ones((n, n))
+
+# Heuristic information
+heuristic = np.zeros((n, n))
+
+for i in range(n):
+    for j in range(n):
+        if i != j:
+            heuristic[i][j] = 1 / jobs[job_list[j]]
+
+# Calculate total completion time
+def calculate_cost(sequence):
+    time = 0
+    total = 0
+
+    for job in sequence:
+        time += jobs[job]
+        total += time
+
+    return total
+
+# Generate job sequence using ACO
+def generate_sequence():
+
+    start = random.randint(0, n - 1)
+    sequence = [start]
+
+    unvisited = list(range(n))
+    unvisited.remove(start)
+
+    while unvisited:
+
+        current = sequence[-1]
+
+        probabilities = []
+
+        for j in unvisited:
+            value = (
+                (pheromone[current][j] ** alpha) *
+                (heuristic[current][j] ** beta)
+            )
+            probabilities.append(value)
+
+        total = sum(probabilities)
+
+        probabilities = [
+            p / total for p in probabilities
+        ]
+
+        next_job = random.choices(
+            unvisited, weights=probabilities
+        )[0]
+
+        sequence.append(next_job)
+        unvisited.remove(next_job)
+
+    return [job_list[i] for i in sequence]
+
+
+# Main ACO algorithm
+best_sequence = None
+best_cost = float('inf')
+convergence = []
+
+for iteration in range(iterations):
+
+    all_sequences = []
+
+    for ant in range(num_ants):
+
+        sequence = generate_sequence()
+        cost = calculate_cost(sequence)
+
+        all_sequences.append((sequence, cost))
+
+        if cost < best_cost:
+            best_cost = cost
+            best_sequence = sequence
+
+    # Pheromone evaporation
+    pheromone *= (1 - evaporation)
+
+    # Pheromone deposit
+    for sequence, cost in all_sequences:
+
+        deposit = Q / cost
+
+        for i in range(len(sequence) - 1):
+
+            a = job_list.index(sequence[i])
+            b = job_list.index(sequence[i + 1])
+
+            pheromone[a][b] += deposit
+            pheromone[b][a] += deposit
+
+    convergence.append(best_cost)
+
+
+# Display result
+print("JOB SCHEDULING USING ACO")
+print("------------------------")
+
+print("Optimal Job Sequence:")
+print(" -> ".join(best_sequence))
+
+print("\nJob Processing Details:")
+
+time = 0
+
+for job in best_sequence:
+    start = time
+    time += jobs[job]
+
+    print(
+        job,
+        "Start:", start,
+        "Finish:", time
+    )
+
+print("\nTotal Processing Time:", time)
+print("Total Completion Time:", best_cost)
+
+# Convergence graph
+plt.plot(convergence)
+plt.xlabel("Iterations")
+plt.ylabel("Best Total Completion Time")
+plt.title("ACO Convergence Graph")
+plt.grid()
+plt.show()
