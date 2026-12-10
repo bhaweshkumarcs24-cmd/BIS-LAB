@@ -1,0 +1,127 @@
+import random
+import matplotlib.pyplot as plt
+
+# Objective function: Calculate profit
+def objective(x, y):
+    return 40*x + 30*y
+
+# Fitness function with constraints
+def fitness(chromosome):
+    x, y = chromosome
+
+    penalty = 0
+
+    if 2*x + y > 100:
+        penalty += (2*x + y - 100) * 100
+
+    if x + 2*y > 80:
+        penalty += (x + 2*y - 80) * 100
+
+    return objective(x, y) - penalty
+
+
+# Generate initial population
+def create_population(size):
+    return [
+        [random.randint(0, 80), random.randint(0, 80)]
+        for _ in range(size)
+    ]
+
+
+# Selection using tournament selection
+def selection(population):
+    candidates = random.sample(population, 3)
+    return max(candidates, key=lambda c: fitness(c))
+
+
+# Crossover operation
+def crossover(parent1, parent2):
+    child1 = [
+        (parent1[0] + parent2[0]) // 2,
+        (parent1[1] + parent2[1]) // 2
+    ]
+    child2 = [
+        random.choice([parent1[0], parent2[0]]),
+        random.choice([parent1[1], parent2[1]])
+    ]
+    return child1, child2
+
+
+# Mutation operation
+def mutation(chromosome):
+    if random.random() < 0.2:
+        chromosome[0] += random.randint(-5, 5)
+
+    if random.random() < 0.2:
+        chromosome[1] += random.randint(-5, 5)
+
+    chromosome[0] = max(0, min(80, chromosome[0]))
+    chromosome[1] = max(0, min(80, chromosome[1]))
+
+    return chromosome
+
+
+# Genetic Algorithm
+def genetic_algorithm():
+
+    population = create_population(50)
+    generations = 100
+    best_fitness = []
+
+    for generation in range(generations):
+
+        population.sort(key=lambda c: fitness(c), reverse=True)
+
+        # Elitism: Keep the best solution
+        new_population = [population[0][:]]
+
+        while len(new_population) < 50:
+
+            parent1 = selection(population)
+            parent2 = selection(population)
+
+            child1, child2 = crossover(parent1, parent2)
+
+            child1 = mutation(child1)
+            child2 = mutation(child2)
+
+            new_population.extend([child1, child2])
+
+        population = new_population[:50]
+
+        best_fitness.append(fitness(population[0]))
+
+    # Find best feasible solution
+    feasible = [
+        c for c in population
+        if 2*c[0] + c[1] <= 100
+        and c[0] + 2*c[1] <= 80
+    ]
+
+    if not feasible:
+        print("No feasible solution found. Run again.")
+        return
+
+    best = max(feasible, key=lambda c: objective(*c))
+
+    print("Optimal Production Plan")
+    print("-----------------------")
+    print("Product A:", best[0], "units")
+    print("Product B:", best[1], "units")
+    print("Maximum Profit: Rs.", objective(*best))
+
+    print("\nResource Usage:")
+    print("Labour:", 2*best[0] + best[1], "/ 100")
+    print("Raw Material:", best[0] + 2*best[1], "/ 80")
+
+    # Plot convergence
+    plt.plot(best_fitness)
+    plt.xlabel("Generation")
+    plt.ylabel("Best Fitness")
+    plt.title("Genetic Algorithm Optimization")
+    plt.grid()
+    plt.show()
+
+
+# Execute Genetic Algorithm
+genetic_algorithm()
