@@ -1,0 +1,137 @@
+import random
+import networkx as nx
+import matplotlib.pyplot as plt
+
+# Create network topology
+G = nx.Graph()
+
+edges = [
+    ('A', 'B', 4),
+    ('A', 'C', 2),
+    ('B', 'C', 1),
+    ('B', 'D', 5),
+    ('C', 'D', 8),
+    ('C', 'E', 10),
+    ('D', 'E', 2),
+    ('D', 'F', 6),
+    ('E', 'F', 3)
+]
+
+for u, v, cost in edges:
+    G.add_edge(u, v, weight=cost)
+
+source = 'A'
+destination = 'F'
+
+# Generate possible paths
+all_paths = list(nx.all_simple_paths(
+    G, source, destination
+))
+
+# Fitness function: Total path cost
+def fitness(path):
+    cost = 0
+    for i in range(len(path)-1):
+        cost += G[path[i]][path[i+1]]['weight']
+    return cost
+
+# PSO parameters
+num_particles = 10
+iterations = 50
+w = 0.5
+c1 = 1.5
+c2 = 1.5
+
+# Initialize particles
+particles = random.choices(
+    all_paths, k=num_particles
+)
+
+pbest = particles.copy()
+pbest_cost = [fitness(p) for p in particles]
+
+gbest_index = pbest_cost.index(min(pbest_cost))
+gbest = pbest[gbest_index]
+
+convergence = []
+
+# PSO algorithm
+for iteration in range(iterations):
+
+    for i in range(num_particles):
+
+        # Randomly select a new candidate path
+        candidate = random.choice(all_paths)
+
+        r1 = random.random()
+        r2 = random.random()
+
+        # Simplified discrete PSO path update
+        if r1 < c1 / (c1 + c2):
+            new_path = pbest[i]
+        elif r2 < 0.7:
+            new_path = gbest
+        else:
+            new_path = candidate
+
+        # Update particle
+        particles[i] = new_path
+
+        # Update personal best
+        if fitness(particles[i]) < pbest_cost[i]:
+            pbest[i] = particles[i]
+            pbest_cost[i] = fitness(particles[i])
+
+    # Update global best
+    gbest_index = pbest_cost.index(min(pbest_cost))
+    gbest = pbest[gbest_index]
+
+    convergence.append(fitness(gbest))
+
+# Display result
+print("NETWORK ROUTING USING PSO")
+print("-------------------------")
+print("Source Router:", source)
+print("Destination Router:", destination)
+print("Optimal Route:", " -> ".join(gbest))
+print("Minimum Routing Cost:", fitness(gbest))
+
+# Draw network
+pos = nx.spring_layout(G, seed=42)
+
+plt.figure(figsize=(9, 6))
+
+nx.draw(
+    G, pos,
+    with_labels=True,
+    node_color='lightblue',
+    node_size=1500,
+    font_size=12
+)
+
+edge_labels = nx.get_edge_attributes(G, 'weight')
+nx.draw_networkx_edge_labels(
+    G, pos, edge_labels=edge_labels
+)
+
+# Highlight optimal route
+route_edges = list(zip(gbest, gbest[1:]))
+
+nx.draw_networkx_edges(
+    G, pos,
+    edgelist=route_edges,
+    edge_color='red',
+    width=3
+)
+
+plt.title("Optimal Network Route using PSO")
+plt.show()
+
+# Convergence graph
+plt.figure(figsize=(8, 4))
+plt.plot(convergence)
+plt.xlabel("Iteration")
+plt.ylabel("Minimum Routing Cost")
+plt.title("PSO Convergence Graph")
+plt.grid()
+plt.show()
